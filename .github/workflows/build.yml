@@ -1,0 +1,39 @@
+name: Build Vikrant Client
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Extract project ZIP
+        run: |
+          mkdir extracted
+          unzip -q "$(find . -maxdepth 1 -name '*.zip' | head -n 1)" -d extracted
+          BUILD_FILE="$(find extracted -name build.gradle | head -n 1)"
+          echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
+
+      - name: Build JAR
+        run: gradle -p "$PROJECT_DIR" build --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vikrant-client-1.21.11
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
